@@ -283,6 +283,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.hdinsight_spark_clusters : (
+        can(regex("(^[a-zA-Z0-9])([a-zA-Z0-9-]{1,57})([a-zA-Z0-9]$)", v.name))
+      )
+    ])
+    error_message = "[from validate.HDInsightName: must match (^[a-zA-Z0-9])([a-zA-Z0-9-]{1,57})([a-zA-Z0-9]$)]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -307,6 +315,30 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.hdinsight_spark_clusters : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
+        (can(regex("^(\\d)+(.){1}(\\d)+$", v.cluster_version))) || (can(regex("^(\\d)+(.)(\\d)+(.)(\\d)+(.)(\\d)+$", v.cluster_version)))
+      )
+    ])
+    error_message = "any of: must be a version in the format `x.y` or `a.b.c.d`; must be a version in the format `x.y` or `a.b.c.d`"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
+        contains(["Premium", "Standard"], v.tier)
+      )
+    ])
+    error_message = "must be one of: Premium, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
         contains(["1.0", "1.1", "1.2", "1.3"], v.tls_min_version)
       )
     ])
@@ -315,10 +347,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.hdinsight_spark_clusters : (
+        v.disk_encryption == null || alltrue([for item in v.disk_encryption : (item.encryption_algorithm == null || (contains(["RSA-OAEP", "RSA-OAEP-256", "RSA1_5"], item.encryption_algorithm)))])
+      )
+    ])
+    error_message = "must be one of: RSA-OAEP, RSA-OAEP-256, RSA1_5"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
         v.compute_isolation == null || (v.compute_isolation.host_sku == null || (length(v.compute_isolation.host_sku) > 0))
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
+        v.network == null || (v.network.connection_direction == null || (contains(["Inbound", "Outbound"], v.network.connection_direction)))
+      )
+    ])
+    error_message = "must be one of: Inbound, Outbound"
   }
   validation {
     condition = alltrue([
@@ -371,6 +419,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.hdinsight_spark_clusters : (
+        v.private_link_configuration == null || (v.private_link_configuration.ip_configuration.private_ip_allocation_method == null || (contains(["dynamic", "static"], v.private_link_configuration.ip_configuration.private_ip_allocation_method)))
+      )
+    ])
+    error_message = "must be one of: dynamic, static"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.hdinsight_spark_clusters : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
@@ -416,6 +472,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 33 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 26 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
